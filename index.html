@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>More Than You See</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top, #0b0015, #000);
+      color: #fff;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    #startScreen,
+    #gameScreen,
+    #endScreen,
+    #finalScreen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity .6s;
+    }
+
+    .hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    button {
+      background: linear-gradient(45deg, #8e2de2, #4a00e0);
+      color: #fff;
+      border: none;
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(142, 45, 226, 0.5);
+      transition: transform .1s;
+    }
+
+    button:active {
+      transform: scale(.96);
+    }
+
+    .card {
+      width: 90%;
+      max-width: 420px;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(255, 255, 255, .1);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 0 30px rgba(120, 0, 255, .2);
+      text-align: center;
+      animation: fadeIn .6s;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    #mediaArea {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    #mediaArea img {
+      width: 48%;
+      aspect-ratio: 1/1;
+      object-fit: cover;
+      border-radius: 14px;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+    }
+
+    #mediaArea video {
+      width: 100%;
+      border-radius: 14px;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+    }
+
+    .options {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .option {
+      flex: 1;
+      background: rgba(255, 255, 255, .08);
+      padding: 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .option:hover {
+      background: rgba(255, 255, 255, .2);
+    }
+
+    #timer {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, .2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      background: rgba(255, 255, 255, .08);
+    }
+
+    .reveal {
+      margin-top: 10px;
+      font-size: 15px;
+      display: none;
+    }
+
+    /* Final Screen */
+    #finalScreen h1 {
+      font-size: 28px;
+      text-align: center;
+      color: #b97aff;
+      opacity: 0;
+      animation: fadeText 3s forwards;
+    }
+
+    @keyframes fadeText {
+      from {
+        opacity: 0;
+        transform: scale(0.9);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Start -->
+  <div id="startScreen">
+    <div class="card">
+      <h1 style="margin-bottom:12px;color:#b97aff;">More Than You See</h1>
+      <p style="opacity:.8;margin-bottom:20px;">Tap below to begin your journey.</p>
+      <button id="startBtn">Tap to Start</button>
+    </div>
+  </div>
+
+  <!-- Game -->
+  <div id="gameScreen" class="hidden">
+    <div id="timer">15</div>
+    <div class="card" id="roundCard">
+      <h2 id="roundTitle">Round 1</h2>
+      <div id="mediaArea"></div>
+      <p id="question" style="margin:8px 0 10px;"></p>
+      <div class="options">
+        <div class="option" id="optA"></div>
+        <div class="option" id="optB"></div>
+      </div>
+      <div class="reveal" id="reveal"></div>
+    </div>
+  </div>
+
+  <!-- End -->
+  <div id="endScreen" class="hidden">
+    <div class="card">
+      <h2>Game Over</h2>
+      <p id="scoreText" style="margin:10px 0;"></p>
+      <button id="continueBtn">Continue</button>
+    </div>
+  </div>
+
+  <!-- Final Message -->
+  <div id="finalScreen" class="hidden">
+    <h1>Don’t judge a book by its cover.Not everything visible is true.</h1>
+    <button id="restartBtn" style="margin-top:20px;">Restart</button>
+  </div>
+
+  <script>
+    // game sounds 
+    const clickS = new Audio('assets/computer-mouse-click-352734.mp3');
+    const correctS = new Audio('assets/correct-6033.mp3');
+    const wrongS = new Audio('assets/wronganswer-37702.mp3');
+    const nextS = new Audio('assets/digital-click-357350.mp3');
+    const bgm = new Audio('assets/game-music-loop-7-145285.mp3');
+    bgm.loop = true;
+    bgm.volume = 0.4;
+
+    // picture and questions can be change from here
+    const rounds = [
+      { type: 'image', a: 'assets/round 1 A.png', b: 'assets/round 1 B.png', q: 'Who is the topper?', A: 'Headphone boy', B: 'Quiet guy', correct: 'A', reveal: 'The right answer is the headphone boy — if you look closely at his phone, you’ll see formulas showing he’s studying, while the simple boy is actually reading a comic book.' },
+      { type: 'image', a: 'assets/ROUND 2 A.png', b: 'assets/ROUND 2 B.jpg', q: 'Who is the art teacher?', A: 'Messy Man', B: 'Formal man', correct: 'A', reveal: 'The messy man is the art teacher because he has art supplies, while the formal man is a banker — notice the shelf beside him filled with office files, which you’d only find in an office, not a classroom.' },
+      { type: 'video', src: 'assets/ROUND 3.mp4', q: 'Look like chaos...he is wasting his time?', A: 'Yes', B: 'No', correct: 'B', reveal: 'He’s not wasting time — he’s planning his next charity exhibition. Look closely at the box on the table; it’s a charity box with the money he plans to donate. ' },
+      { type: 'video', src: 'assets/Round 4.mp4', q: 'Is she showing off?', A: 'Yes', B: 'No', correct: 'B', reveal: 'She’s not showing off — she’s using her platform to help needy women. Look at the frame on the wall behind her; it says “Support Women Shelter".' },
+      { type: 'video', src: 'assets/Round 5.mp4', q: 'Does she look boring?', A: 'Yes', B: 'No', correct: 'B', reveal: 'She’s a writer, working on a song.' }
+    ];
+
+    let index = 0, score = 0, timerInt, timeLeft = 15;
+    let userAnswers = [];
+
+    const startScreen = document.getElementById('startScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const endScreen = document.getElementById('endScreen');
+    const finalScreen = document.getElementById('finalScreen');
+    const startBtn = document.getElementById('startBtn');
+    const continueBtn = document.getElementById('continueBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const roundTitle = document.getElementById('roundTitle');
+    const question = document.getElementById('question');
+    const optA = document.getElementById('optA');
+    const optB = document.getElementById('optB');
+    const reveal = document.getElementById('reveal');
+    const timerEl = document.getElementById('timer');
+    const scoreText = document.getElementById('scoreText');
+    const mediaArea = document.getElementById('mediaArea');
+
+    // starting game function 
+    function startGame() {
+      clickS.play(); bgm.play();
+      index = 0; score = 0; userAnswers = [];
+      startScreen.classList.add('hidden');
+      finalScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+      loadShowPhase();
+    }
+
+    // loading rounds function 
+    function loadShowPhase() {
+      const r = rounds[index];
+      mediaArea.innerHTML = '';
+      question.style.display = 'none';
+      document.querySelector('.options').style.display = 'none';
+      reveal.style.display = 'none';
+      roundTitle.textContent = `Round ${index + 1}`;
+
+      if (r.type === 'image') {
+        const imgA = document.createElement('img');
+        imgA.src = r.a;
+        const imgB = document.createElement('img');
+        imgB.src = r.b;
+        mediaArea.appendChild(imgA);
+        if (r.b) mediaArea.appendChild(imgB);
+      } else if (r.type === 'video') {
+        const vid = document.createElement('video');
+        vid.src = r.src;
+        vid.autoplay = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        mediaArea.appendChild(vid);
+      }
+      
+
+      // if we want to change time we have to write time in thousand for sec , hundred for n.sec and double thousand for mint 
+      setTimeout(() => loadQuestionPhase(), 5000);
+    }
+
+    // loading questions 
+    function loadQuestionPhase() {
+      const r = rounds[index];
+      mediaArea.innerHTML = '';
+      question.style.display = 'block';
+      document.querySelector('.options').style.display = 'flex';
+      reveal.style.display = 'none';
+      question.textContent = r.q;
+      optA.textContent = 'A. ' + r.A;
+      optB.textContent = 'B. ' + r.B;
+      [optA, optB].forEach(o => {
+        o.className = 'option';
+        o.onclick = () => select(o.id === 'optA' ? 'A' : 'B');
+      });
+      timeLeft = 15;
+      timerEl.textContent = timeLeft;
+      clearInterval(timerInt);
+      timerInt = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timerInt);
+          timeout();
+        }
+      }, 1000);
+    }
+
+    // for choice 
+    function select(choice) {
+      clearInterval(timerInt);
+      clickS.play();
+      const r = rounds[index];
+      userAnswers.push({ roundIndex: index, userChoice: choice, correctChoice: r.correct });
+      nextS.play();
+      index++;
+      if (index >= rounds.length) endGame();
+      else loadShowPhase();
+    }
+
+    function timeout() {
+      const r = rounds[index];
+      wrongS.play();
+      userAnswers.push({ roundIndex: index, userChoice: 'None', correctChoice: r.correct });
+      index++;
+      if (index >= rounds.length) endGame();
+      else loadShowPhase();
+    }
+
+    // end game function 
+    function endGame() {
+      clearInterval(timerInt);
+      gameScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      index = 0;
+      showReview();
+    }
+
+    // reviews function 
+    function showReview() {
+      const review = userAnswers[index];
+      const r = rounds[review.roundIndex];
+      gameScreen.classList.remove('hidden');
+      mediaArea.innerHTML = '';
+      document.querySelector('.options').style.display = 'none';
+      question.style.display = 'none';
+      reveal.style.display = 'block';
+      roundTitle.textContent = `Review ${index + 1}`;
+
+      if (r.type === 'image') {
+        const imgA = document.createElement('img');
+        imgA.src = r.a;
+        const imgB = document.createElement('img');
+        imgB.src = r.b;
+        mediaArea.appendChild(imgA);
+        if (r.b) mediaArea.appendChild(imgB);
+      } else if (r.type === 'video') {
+        const vid = document.createElement('video');
+        vid.src = r.src;
+        vid.autoplay = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        mediaArea.appendChild(vid);
+      }
+
+      const isCorrect = review.userChoice === review.correctChoice;
+      reveal.innerHTML = `
+      <p><b>Your Answer:</b> ${review.userChoice === 'A' ? r.A : review.userChoice === 'B' ? r.B : 'No answer'}</p>
+      <p><b>Correct Answer:</b> ${review.correctChoice === 'A' ? r.A : r.B}</p>
+      <p style="color:${isCorrect ? 'lightgreen' : 'tomato'};">${isCorrect ? '✔ Correct' : '✖ Wrong'}</p>
+      <p style="margin-top:10px;opacity:.8;">${r.reveal}</p>
+      <button id="nextReviewBtn" style="margin-top:16px;">Next</button>
+    `;
+
+      document.getElementById('nextReviewBtn').onclick = () => {
+        index++;
+        if (index >= userAnswers.length) showFinalScore();
+        else showReview();
+      };
+    }
+
+    // final score function 
+    function showFinalScore() {
+      gameScreen.classList.add('hidden');
+      endScreen.classList.remove('hidden');
+      const totalCorrect = userAnswers.filter(a => a.userChoice === a.correctChoice).length;
+      scoreText.textContent = `You scored ${totalCorrect} out of ${rounds.length}.`;
+      bgm.pause();
+    }
+
+    //  Final screen logic
+    continueBtn.onclick = () => {
+      endScreen.classList.add('hidden');
+      finalScreen.classList.remove('hidden');
+    };
+
+    //  Restart button logic
+    restartBtn.onclick = () => {
+      finalScreen.classList.add('hidden');
+      startGame();
+    };
+
+    startBtn.onclick = startGame;
+  </script>
+</body>
+</html>
